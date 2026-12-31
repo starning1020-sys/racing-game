@@ -96,6 +96,44 @@ const SPL_F = /* glsl */`
 uniform vec3 uColor; uniform float uOpacity; varying float vA, vS; varying vec2 vQ;
 void main(){ float e = max(0.0, 1.0 - dot(vQ, vQ)); if(vS < 0.5) e = (1.0 - vQ.x * vQ.x) * (1.0 - vQ.y * vQ.y); if(e * vA < 0.004) discard; gl_FragColor = vec4(uColor * (0.8 + 0.35 * smoothstep(0.55, 1.0, e)), uOpacity * vA * mix(smoothstep(0.0, 0.5, e), e * e, vS)); }`;
 
+/* 底板刮地火花：貼著地面往後噴、會彈一次，由白黃轉橘紅熄滅 */
+const FSP_V = /* glsl */`
+attribute vec4 aPos, aVel; uniform float uTime, uWidth, uStretch; varying float vA, vT; varying vec2 vQ;
+void main(){
+  float t = uTime - aPos.w, L = aVel.w; if(t < 0.0 || t > L){ gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  float e = exp(-1.6 * t), drag = (1.0 - e) / 1.6, t1 = aVel.y / 4.9, b = step(t1, t), tb = t - t1 * b, vy = aVel.y * mix(1.0, 0.45, b);
+  vec3 v = vec3(aVel.x * e, vy - 9.8 * tb, aVel.z * e), p = aPos.xyz + vec3(aVel.x * drag, max(0.0, vy * tb - 4.9 * tb * tb), aVel.z * drag);
+  vec3 toCam = normalize(cameraPosition - p), rel = v * uStretch; float len = length(rel); vec3 dir = len > 1e-4 ? rel / len : vec3(0.0, 1.0, 0.0), side = normalize(cross(dir, toCam));
+  float w = max(uWidth * (0.6 + 0.9 * fract(L * 91.7)), 0.0011 * distance(cameraPosition, p));
+  p += dir * (position.y - 0.5) * (min(len, 0.7) + w * 2.0) + side * position.x * w; vQ = vec2(position.x, position.y * 2.0 - 1.0); vT = t / L;
+  vec4 mv = viewMatrix * vec4(p, 1.0); vA = smoothstep(1.0, 0.55, vT) * smoothstep(0.5, 1.6, -mv.z); gl_Position = projectionMatrix * mv;
+}`;
+const FSP_F = /* glsl */`
+uniform float uGain; varying float vA, vT; varying vec2 vQ;
+void main(){ float e = (1.0 - vQ.x * vQ.x) * (1.0 - vQ.y * vQ.y); vec3 c = mix(mix(vec3(1.0, 0.80, 0.42), vec3(1.0, 0.42, 0.08), smoothstep(0.05, 0.45, vT)), vec3(0.85, 0.12, 0.02), smoothstep(0.45, 1.0, vT)); gl_FragColor = vec4(c * uGain * (1.0 - 0.7 * vT), e * vA); }`;
+export class FloorSparks {
+  constructor(cfg, touch){
+    const c = this.cfg = cfg.floorSparks, n = this.n = touch ? c.pool.touch : c.pool.desktop, g = quad(); this.k = 0; this.time = 0; this.spawned = 0; this.last = -9; this.rate = c.rate * (touch ? c.touchRate : 1);
+    const attr = name => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(-1e3), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
+    this.pos = attr('aPos'); this.vel = attr('aVel'); g.instanceCount = n; this.u = { uTime: { value: 0 }, uWidth: { value: c.width }, uStretch: { value: c.stretch }, uGain: { value: c.intensity } };
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: FSP_V, fragmentShader: FSP_F, uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.visible = false;
+  }
+  clear(){ this.pos.array.fill(-1e3); this.pos.needsUpdate = true; this.time = 0; this.last = -9; }
+  /* steer：-1..1，正值往左彎；重心壓向外側，所以從外側底板噴出 */
+  emit(G, dt, vx, vz, speed, heading, steer, wet, distance, seed){
+    const c = this.cfg, S = G.visual, load = (Math.abs(steer) - c.minLoad) / (1 - c.minLoad); if(load <= 0 || speed < c.minSpeed || distance > c.range || !S || dt <= 0) return;
+    const T = this.time + seed * 7.3, bump = Math.max(0.12, 0.5 + 0.45 * Math.sin(T * 8.7) + 0.35 * Math.sin(T * 21.3)), v = Math.min(1, (speed - c.minSpeed) / (c.fullSpeed - c.minSpeed));
+    S.sparkDebt = Math.min(40, (S.sparkDebt || 0) + dt * this.rate * Math.min(1, load * 1.6) * (0.35 + 0.65 * v) * bump * (1 - (1 - c.wetScale) * wet) * (distance > 40 ? 0.35 : 1));
+    const s = Math.sin(heading), k = Math.cos(heading), out = -Math.sign(steer);
+    while(S.sparkDebt >= 1){ S.sparkDebt--; const i = this.k = (this.k + 1) % this.n, lx = out * (0.62 - 0.55 * Math.random() ** 2), lz = -1.75 - Math.random() * 0.55, a = Math.random() * dt, carry = 0.3 + Math.random() * 0.5, sx = out * (Math.random() * 2.2 - 0.6), up = 0.3 + Math.random() ** 2 * 3.2;
+      this.pos.setXYZW(i, G.position.x + k * lx + s * lz - vx * a, G.position.y + 0.04, G.position.z - s * lx + k * lz - vz * a, this.time - a);
+      this.vel.setXYZW(i, vx * carry + k * sx, up, vz * carry - s * sx, c.life * (0.35 + 0.65 * Math.random())); this.spawned++; this.touched = true; }
+  }
+  update(dt){
+    this.time += dt; this.u.uTime.value = this.time; if(this.touched){ this.touched = false; this.last = this.time; this.pos.needsUpdate = this.vel.needsUpdate = true; } this.mesh.visible = this.time - this.last < 1;
+  }
+}
+
 export class WheelSplash {
   constructor(cfg, touch, puddleAt){
     const c = this.cfg = cfg.splash, n = this.n = touch ? c.pool.touch : c.pool.desktop, g = quad(); this.k = 0; this.time = 0; this.spawned = 0; this.rate = c.rate * (touch ? c.touchRate : 1); this.puddleAt = puddleAt;

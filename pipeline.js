@@ -8,7 +8,7 @@ import { SkyDome, EnvironmentBaker } from './sky.js';
 import { createMaterials } from './materials.js';
 import { Atmosphere } from './atmosphere.js';
 import { LampSystem } from './lamps.js';
-import { RainField, WheelSpray, WheelSplash } from './weatherfx.js';
+import { RainField, WheelSpray, WheelSplash, FloorSparks } from './weatherfx.js';
 import { RoadReflection } from './reflection.js';
 
 const RAD = Math.PI / 180;
@@ -61,7 +61,7 @@ export class RenderPipeline {
     this.env = new EnvironmentBaker(ren, this.sky, cfg);
     this.scene = null; this.linked = [];
     this.materials = createMaterials(ren, cfg);
-    this.lamps = new LampSystem(cfg, touch); this.rain = new RainField(cfg, touch); this.spray = new WheelSpray(cfg, touch); this.splash = new WheelSplash(cfg, touch, this.materials.puddleAt); this.reflection = new RoadReflection(ren, cfg, this.materials, touch);
+    this.lamps = new LampSystem(cfg, touch); this.rain = new RainField(cfg, touch); this.spray = new WheelSpray(cfg, touch); this.splash = new WheelSplash(cfg, touch, this.materials.puddleAt); this.floorSparks = new FloorSparks(cfg, touch); this.reflection = new RoadReflection(ren, cfg, this.materials, touch);
     this.atmosphere = new Atmosphere(this, cfg);
 
     // 後製需要半浮點緩衝，HDR 亮度才能保留到 Bloom；不支援的裝置直接輸出到畫面
@@ -77,8 +77,8 @@ export class RenderPipeline {
   /* 把天空、霧與燈光掛進比賽場景 */
   attach(scene){
     this.scene = scene; scene.fog = this.fog;
-    scene.add(this.sky.mesh, this.sun.light, this.sun.light.target, this.hemi, this.lamps.group, this.rain.group, this.spray.mesh, this.splash.mesh);
-    this.spray.clear(); this.splash.clear(); scene.traverse(o => { if(o.isLight) o.layers.enable(1); }); // 倒影要用同一組燈光，著色器才能共用
+    scene.add(this.sky.mesh, this.sun.light, this.sun.light.target, this.hemi, this.lamps.group, this.rain.group, this.spray.mesh, this.splash.mesh, this.floorSparks.mesh);
+    this.spray.clear(); this.splash.clear(); this.floorSparks.clear(); scene.traverse(o => { if(o.isLight) o.layers.enable(1); }); // 倒影要用同一組燈光，著色器才能共用
     scene.environment = this.env.texture;
   }
   /* 讓其他場景（例如車庫）共用同一張環境貼圖 */
@@ -106,7 +106,7 @@ export class RenderPipeline {
     this.sky.update(dt); this.materials.update(dt); this.materials.wetness = A.wetness; this.materials.setNight(A.out.lamps);
     const l = this.cfg.lamps.lead; this.lamps.update(x + sx * l, z + cz * l, A.out.lamps);
     if(camera) this.rain.update(dt, camera, A.fx.rain, A.fx.rainFar, A.ambient);
-    this.spray.update(dt, A.ambient); this.splash.update(dt, A.ambient);
+    this.spray.update(dt, A.ambient); this.splash.update(dt, A.ambient); this.floorSparks.update(dt);
     if(this.env.update(dt)) this.shareEnvironment();
   }
   setSize(w, h){

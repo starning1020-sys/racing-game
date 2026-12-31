@@ -135,6 +135,11 @@ export const RENDER_CONFIG = {
     life: 0.95, size: [0.4, 2.5], opacity: 0.20, ownOpacity: 0.6, range: 130
   },
   /* 輪胎濺起的水花：有重量的水珠，拋物線落回路面；壓過水窪時加倍 */
+  /* 過彎時底板刮地的火花。minLoad：方向盤用到多少側向抓地力才開始刮 */
+  floorSparks: {
+    pool: { desktop: 2600, touch: 1100 }, rate: 900, touchRate: 0.5, minSpeed: 16, fullSpeed: 52, minLoad: 0.28, wetScale: 0.35,
+    range: 110, life: 0.75, width: 0.011, stretch: 0.02, intensity: 5.5
+  },
   splash: {
     pool: { desktop: 7000, touch: 2200 }, minSpeed: 3, fullSpeed: 45, rate: 620, touchRate: 0.35,
     puddleBoost: 2.4, range: 60, life: 0.75, width: 0.006, stretch: 0.0055, opacity: 0.6
