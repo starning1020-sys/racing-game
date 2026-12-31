@@ -101,6 +101,7 @@ h1{font-size:clamp(32px,4.4vw,52px);font-weight:900;line-height:1.05}
 #touch button{box-shadow:0 0 0 3px rgb(18 19 26/.55);position:absolute;bottom:22px;pointer-events:auto;background:#ffffffd9;color:var(--ink);font:900 19px "Noto Sans TC",sans-serif;width:78px;height:78px;border-radius:50%;touch-action:none}
 #touch button.on{background:var(--flag)}
 #tl{left:16px}#tr{left:106px}#tb{right:106px}#tg{right:16px}#te{right:62px;bottom:108px!important;width:66px!important;height:66px!important;font-size:16px!important}
+#touch.auto #tg{display:none}#touch.auto #tb{right:16px;width:104px;height:104px;font-size:22px}#touch.auto #te{right:130px;bottom:30px!important}
 .touch #dash{bottom:186px;width:150px;padding:6px 12px 8px}.touch #spd{font-size:40px}.touch #gear{font-size:30px}.touch #rpm{display:none}
 /* 對話 */
 .sheet{position:fixed;inset:0;background:rgb(18 19 26/.62);display:grid;place-items:center;padding:16px;overflow:auto}
@@ -153,6 +154,7 @@ h1{font-size:clamp(32px,4.4vw,52px);font-weight:900;line-height:1.05}
    <div><h2>圈數</h2><div class="seg" id="laps"></div></div>
    <div><h2>起跑位置</h2><div class="seg" id="grid"></div></div>
    <div><h2>駕駛輔助</h2><div class="seg" id="assist"></div></div>
+   <div><h2>自動油門</h2><div class="seg" id="auto"></div><p style="font-size:14px;color:var(--mid);margin-top:6px">開啟後油門會自動踩著，你只要控制煞車和方向。踩煞車時油門會自動放開。</p></div>
    <div><h2>路面走線提示</h2><div class="seg" id="line"></div></div>
   </div>
   <p id="keys">方向鍵或 WASD 駕駛，按一下空白鍵釋放電能（再按一下停止），按 1 到 4 選輪胎就會自動進站（再按一次取消），也可以自己切進藍色維修道。撞到會受損，進站時會一起修好。C 換視角，R 回到賽道，M 靜音，P 暫停。支援遊戲手把與觸控，手機一律以橫向顯示。</p>
@@ -480,7 +482,7 @@ const key={},tch={l:0,r:0,b:0,g:0};let pad=null;
 const isTouch=matchMedia('(pointer:coarse)').matches;
 /* 電能：點一下開始釋放直到用完，再點一下提早停止 */
 let padE=false;const ersTap=()=>{if(state!=='race'||R.paused||R.clock<0||R.me.done)return;const c=R.me;c.ersOn=!c.ersOn&&c.ers>.04};
-function human(c,dt){const T=R.T;let s=(key.ArrowLeft||key.KeyA||tch.l?1:0)-(key.ArrowRight||key.KeyD||tch.r?1:0),g=key.ArrowUp||key.KeyW||tch.g?1:0,b=key.ArrowDown||key.KeyS||tch.b?1:0;
+function human(c,dt){const T=R.T;let s=(key.ArrowLeft||key.KeyA||tch.l?1:0)-(key.ArrowRight||key.KeyD||tch.r?1:0),g=opt.auto||key.ArrowUp||key.KeyW||tch.g?1:0,b=key.ArrowDown||key.KeyS||tch.b?1:0;
   if(pad){const ax=pad.axes[0]||0,bt=i=>pad.buttons[i]?.value||0;if(abs(ax)>.1)s=-Math.sign(ax)*((abs(ax)-.1)/.9)**1.5;g=max(g,bt(7));b=max(b,bt(6));const pb=bt(0)>.5;if(pb&&!padE)ersTap();padE=pb}
   if(b)g=0;
   if(cutIn(c,dt,s)){if(c.pst)return;c.steerIn=s;c.thr=c.v>58?0:g;c.brk=c.v>62?.7:b;c.boost=0;return}
@@ -915,12 +917,12 @@ const setMute=v=>{muted=v;save('mute',v);if(au)au.m.gain.value=v?0:.5;$('mute').
 const gearOf=(v,vm)=>{const u=clamp(v/vm,0,1.1)*8,g=min(8,floor(u)+1);return[g,clamp(g===1?u:.45+.55*(u-g+1),0,1.05)]};
 function sound(){if(!au)return;const n=au.x.currentTime,on=R&&!R.paused&&state==='race',c=on&&R.me;const set=(e,v,rp,vol)=>{e.o.forEach(q=>q.frequency.setTargetAtTime((70+rp*250)*q.r,n,.025));e.f.frequency.setTargetAtTime(500+rp*2600,n,.04);e.g.gain.setTargetAtTime(vol,n,.05)};
   if(!on){au.me.g.gain.setTargetAtTime(0,n,.06);au.ot.g.gain.setTargetAtTime(0,n,.06);au.ng.gain.setTargetAtTime(0,n,.05);return}
-  const rp=R.clock<0?.18+.1*(key.ArrowUp||key.KeyW||tch.g?3:0):gearOf(c.v,c.ph.vm)[1];set(au.me,c.v,rp,.15+.13*c.thr);
+  const rp=R.clock<0?.18+.1*(opt.auto||key.ArrowUp||key.KeyW||tch.g?3:0):gearOf(c.v,c.ph.vm)[1];set(au.me,c.v,rp,.15+.13*c.thr);
   let b=null,bd=60;for(const o of R.cars)if(o!==c){const d=hypot(o.x-c.x,o.z-c.z);if(d<bd){bd=d;b=o}}if(b)set(au.ot,b.v,gearOf(b.v,b.ph.vm)[1]*.96,.16*(1-bd/60)**1.6);else au.ot.g.gain.setTargetAtTime(0,n,.1);
   const sk=max(c.out?.24*min(1,c.v/20):0,abs(c.slip||0)>5?.12:0,c.hit*.6);au.nf.frequency.setTargetAtTime(c.out?320:1500,n,.03);au.ng.gain.setTargetAtTime(sk+min(.05,c.v*.0005),n,.04)}
 
 /* ───────── 選單 ───────── */
-const opt={mode:0,car:0,track:0,diff:1,laps:1,grid:1,assist:2,line:1,tyre:1,...load('opt',{})};
+const opt={mode:0,car:0,track:0,diff:1,laps:1,grid:1,assist:2,auto:0,line:1,tyre:1,...load('opt',{})};
 if(!opt.v3){opt.laps=max(0,opt.laps-1);opt.v3=1;save('opt',opt)}
 if(!opt.v2){opt.assist=2;opt.v2=1;save('opt',opt)}/* 新版預設開啟完整過彎輔助 */
 let season=load('season',null);if(season){season.n??=10;season.cars??=[...Array(12).keys()];while(season.pts.length<CARS.length)season.pts.push(0)}
@@ -928,7 +930,7 @@ let records=load('rec',{}),state='menu',camMode=0;
 const LAPS=[3,5,8,12],PTS=[25,18,15,12,10,8,6,4,2,1,0,0];
 const fmt=t=>t?`${floor(t/60)}:${(t%60).toFixed(3).padStart(6,'0')}`:'–';
 const seg=(id,names,k,cb)=>{$(id).innerHTML=names.map((n,i)=>`<button aria-pressed="${opt[k]===i}">${n}</button>`).join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>{opt[k]=i;save('opt',opt);[...$(id).children].forEach((q,j)=>q.setAttribute('aria-pressed',i===j));cb?.()})};
-seg('mode',['單場比賽','全季錦標賽','計時挑戰'],'mode',modeUI);seg('diff',DIFF.map(d=>d.n),'diff');seg('laps',LAPS.map(l=>l+' 圈'),'laps');seg('tyre',TYRE.map(t=>t.n),'tyre',tyreUI);seg('grid',['桿位','中段','最後'],'grid');seg('assist',['關閉','自動煞車','好過彎'],'assist');seg('line',['隱藏','顯示'],'line');
+seg('mode',['單場比賽','全季錦標賽','計時挑戰'],'mode',modeUI);seg('diff',DIFF.map(d=>d.n),'diff');seg('laps',LAPS.map(l=>l+' 圈'),'laps');seg('tyre',TYRE.map(t=>t.n),'tyre',tyreUI);seg('grid',['桿位','中段','最後'],'grid');seg('assist',['關閉','自動煞車','好過彎'],'assist');const autoUI=()=>$('touch').classList.toggle('auto',!!opt.auto);seg('auto',['關閉','開啟'],'auto',autoUI);autoUI();seg('line',['隱藏','顯示'],'line');
 $('tracks').innerHTML=TRACKS.map((t,i)=>{const p=resample(fillet(t.p),12);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const[x,z]of p){a=min(a,x);b=min(b,z);c=max(c,x);d=max(d,z)}const k=88/max(c-a,d-b),X=x=>(50-((x-a)-(c-a)/2)*k).toFixed(1),Y=z=>(50-((z-b)-(d-b)/2)*k).toFixed(1);return`<button aria-label="${t.n}" title="${t.n}"><svg viewBox="0 0 100 100"><path d="M${p.map(q=>X(q[0])+' '+Y(q[1])).join('L')}Z"/></svg></button>`}).join('');
 [...$('tracks').children].forEach((b,i)=>b.onclick=()=>{opt.track=i;save('opt',opt);trackUI()});
 function trackUI(){[...$('tracks').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===opt.track));const t=TRACKS[opt.track],T=buildTrack(t);$('tinfo').innerHTML=`<strong>${t.n}　${(T.len/1000).toFixed(2)} 公里</strong>${t.d}<br>你的最佳單圈 ${fmt(records[t.n])}`}
