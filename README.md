@@ -24,18 +24,4 @@
 
 手機請橫著拿，用畫面上的按鍵。也支援遊戲手把。
 
-## 放到 GitHub Pages
 
-1. 把這個資料夾裡的所有檔案上傳到儲存庫，`index.html` 要在最外層。
-2. 進入 Settings → Pages，Source 選 Deploy from a branch，分支選 `main`、資料夾選 `/ (root)`，按 Save。
-3. 等一兩分鐘，頁面上方會出現遊戲網址。
-
-## 在自己電腦上執行
-
-直接點兩下 `index.html` 不能玩，瀏覽器會擋下模組檔。要用本機伺服器開啟，例如安裝 Python 後在這個資料夾執行：
-
-    python -m http.server 8000
-
-再用瀏覽器開啟 http://localhost:8000 。
-
-遊戲需要網路，會從 jsDelivr 載入 [Three.js](https://threejs.org)（MIT 授權），從 Google Fonts 載入字型。
