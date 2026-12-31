@@ -86,6 +86,32 @@ export const RENDER_CONFIG = {
       fogColor: '#d98a62', fogDensity: 0.00058,
       exposure: 1.08, shadowHalfSize: 80, lamps: 0   // 影子變長，陰影範圍跟著放大
     },
+    /* 紅霞：太陽又大又低，天空由橘黃燒到火紅，燈塔剛亮起 */
+    dusk: {
+      sunElevation: 7.5, sunAzimuth: 80, moon: 0, stars: 0,
+      lightColor: '#ff8a3c', lightIntensity: 2.7,
+      zenith: '#e2932c', horizon: '#d63f18', ground: '#2c1c1a',
+      glowColor: '#ff7a24', glow: 0.35, glowFalloff: 6,
+      rayleigh: 4.2, mie: 0.022, mieG: 0.78,
+      diskColor: '#fff0c4', diskSize: 1.9, diskIntensity: 3.6,
+      cloudLit: '#ffc070', cloudDark: '#c85a2c', cloudCover: 0.06,
+      hemiSky: '#d08a58', hemiGround: '#4a332a', hemiIntensity: 1.25, envIntensity: 0.62,
+      fogColor: '#c2542a', fogDensity: 0.00052,
+      exposure: 1.0, shadowHalfSize: 85, lamps: 0.35
+    },
+    /* 金陽：整片天空發亮，逆光的樹和觀眾變成剪影 */
+    gold: {
+      sunElevation: 9.5, sunAzimuth: -84, moon: 0, stars: 0,
+      lightColor: '#ffb45c', lightIntensity: 3.0,
+      zenith: '#e79a2e', horizon: '#f7ab3c', ground: '#33251a',
+      glowColor: '#ffb84a', glow: 0.22, glowFalloff: 5,
+      rayleigh: 2.4, mie: 0.034, mieG: 0.80,
+      diskColor: '#fff4d2', diskSize: 1.9, diskIntensity: 4.2,
+      cloudLit: '#ffe6a8', cloudDark: '#d99a4e', cloudCover: 0.14,
+      hemiSky: '#dcae70', hemiGround: '#5a4430', hemiIntensity: 1.35, envIntensity: 0.65,
+      fogColor: '#e0a04e', fogDensity: 0.00046,
+      exposure: 1.02, shadowHalfSize: 85, lamps: 0.25
+    },
     night: {
       sunElevation: 38, sunAzimuth: 140, moon: 1, stars: 1,
       lightColor: '#7fa4d8', lightIntensity: 0.45,
@@ -100,7 +126,7 @@ export const RENDER_CONFIG = {
     }
   },
   /* 賽道主題預設的時段，沒列到的一律白天 */
-  themeTime: { night: 'night', sunset: 'sunset', lava: 'sunset' },
+  themeTime: { night: 'night', sunset: 'sunset', dusk: 'dusk', gold: 'gold', lava: 'sunset' },
 
   /* 天氣是疊在時段之上的修正量，所以三個時段 × 四種天氣都能自由組合。
      light 主光倍率、shadow 陰影濃度、hemi 半球光倍率、grey 天空轉灰的比例、greyLevel 灰色亮度、

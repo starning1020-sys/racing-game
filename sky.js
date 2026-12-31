@@ -71,7 +71,9 @@ void main(){
 
   col = mix(col, uGround, smoothstep(0.0, -0.10, h));
   // 等比例壓到上限以下：保留色相，也保證天空不會觸發 Bloom
+  // diskIntensity 超過 2 的時段例外：太陽圓盤可以更亮，看起來才會是一顆發光的圓
   col *= min(1.0, uMaxRadiance / max(max(col.r, max(col.g, col.b)), 1e-4));
+  if(uDiskIntensity > 2.0) col = mix(col, uDiskColor * uDiskIntensity, disk * smoothstep(-0.01, 0.0, h));
   col += (hash(gl_FragCoord.xy) - 0.5) / 255.0; // 抖色，消除漸層色帶
   gl_FragColor = vec4(max(col, 0.0), 1.0);
 }`;
