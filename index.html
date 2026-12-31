@@ -189,7 +189,7 @@ h1{font-size:clamp(32px,4.4vw,52px);font-weight:900;line-height:1.05}
 <script>setTimeout(()=>{const b=document.getElementById('boot');if(b)b.textContent='載入太久了，請檢查網路後重新整理。'},25000)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-import * as THREE from 'three';import{RENDER_CONFIG}from'./render/config.js';import{RenderPipeline}from'./render/pipeline.js';
+import * as THREE from 'three';import{RENDER_CONFIG}from'./config.js';import{RenderPipeline}from'./pipeline.js';
 {
 const $=id=>document.getElementById(id), {sin,cos,abs,min,max,PI,sqrt,hypot,floor,round}=Math;
 const clamp=(v,a,b)=>min(b,max(a,v)), lerp=(a,b,t)=>a+(b-a)*t, smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
