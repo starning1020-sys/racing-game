@@ -5,7 +5,8 @@ export const RENDER_CONFIG = {
     antialias: true,
     powerPreference: 'high-performance',
     maxPixelRatio: 2,
-    minPixelRatio: 0.75,          // 幀率不足時最多降到這裡
+    minPixelRatio: { desktop: 1, touch: 1.5 }, // 清晰度下限：再慢也不會低於這個值
+    slowFrame: 0.036,             // 每幀超過幾秒才算太慢（約 28 FPS）；省電模式鎖 30 FPS 不算
     msaa: { desktop: 4, touch: 2 } // 後製走離屏緩衝，抗鋸齒由這個值決定
   },
 

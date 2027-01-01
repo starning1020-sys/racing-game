@@ -51,7 +51,7 @@ export class RenderPipeline {
     ren.outputColorSpace = THREE.SRGBColorSpace;
     ren.toneMapping = THREE.ACESFilmicToneMapping;
     ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, r.maxPixelRatio); ren.setPixelRatio(this.pixelRatio);
+    this.pixelRatio = this.maxRatio = Math.min(window.devicePixelRatio || 1, r.maxPixelRatio); this.minRatio = Math.min(this.maxRatio, touch ? r.minPixelRatio.touch : r.minPixelRatio.desktop); ren.setPixelRatio(this.pixelRatio);
     this.width = 1; this.height = 1;
 
     this.sun = new SunRig(cfg);
@@ -62,7 +62,7 @@ export class RenderPipeline {
     this.scene = null; this.linked = [];
     this.materials = createMaterials(ren, cfg);
     this.lamps = new LampSystem(cfg, touch); this.rain = new RainField(cfg, touch); this.spray = new WheelSpray(cfg, touch); this.splash = new WheelSplash(cfg, touch, this.materials.puddleAt); this.floorSparks = new FloorSparks(cfg, touch); this.reflection = new RoadReflection(ren, cfg, this.materials, touch);
-    this.atmosphere = new Atmosphere(this, cfg);
+    this.baseReflection = this.reflection.scale; this.atmosphere = new Atmosphere(this, cfg);
 
     // 後製需要半浮點緩衝，HDR 亮度才能保留到 Bloom；不支援的裝置直接輸出到畫面
     this.hdr = cfg.post.enabled && (ren.extensions.has('EXT_color_buffer_float') || ren.extensions.has('EXT_color_buffer_half_float'));
@@ -113,13 +113,16 @@ export class RenderPipeline {
     this.width = w; this.height = h; this.renderer.setSize(w, h, false);
     if(this.hdr) this.composer.setSize(w, h);
   }
-  /* 幀率護欄：先降解析度，再減少真實燈光數；回傳是否還有空間可降 */
+  /* 幀率護欄：先降看不太出來的（倒影解析度、真實燈光數），最後才小幅降解析度，且不低於下限 */
   lowerQuality(){
-    const m = this.cfg.renderer.minPixelRatio; if(this.pixelRatio <= m){ if(this.lamps.lowerTier()) return true; if(this.reflection.scale > 0.26){ this.reflection.scale = 0.25; return true; } return false; }
-    this.pixelRatio = Math.max(m, this.pixelRatio * 0.75); this.renderer.setPixelRatio(this.pixelRatio);
-    if(this.hdr) this.composer.setPixelRatio(this.pixelRatio);
-    return true;
+    if(this.reflection.scale > 0.31 && this.materials.wetness > 0.04){ this.reflection.scale = 0.3; return true; }
+    if(this.atmosphere.out.lamps > 0.01 && this.lamps.lowerTier()) return true;
+    if(this.pixelRatio <= this.minRatio) return false;
+    this.setRatio(Math.max(this.minRatio, this.pixelRatio - 0.25)); return true;
   }
+  /* 每場比賽開始時回到最高畫質，上一場的卡頓不會一直留著 */
+  resetQuality(){ this.reflection.scale = this.baseReflection; this.lamps.tier = 0; this.lamps.level = -1; if(this.pixelRatio !== this.maxRatio) this.setRatio(this.maxRatio); }
+  setRatio(v){ this.pixelRatio = v; this.renderer.setPixelRatio(v); if(this.hdr) this.composer.setPixelRatio(v); }
   render(scene, camera){
     if(scene === this.scene) this.reflection.render(scene, camera, this.materials.wetness); else this.materials.uniforms.uReflOn.value = 0;
     if(!this.hdr){ this.renderer.render(scene, camera); return; }

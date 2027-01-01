@@ -1006,9 +1006,9 @@ function buildScene(T){if(scene)scene.traverse(o=>{if(o.geometry&&!o.keep&&!o.pa
   buildPits(T,S,place,flat,occupied,th);pitEntry(T,S);
   if(th.golden)goldenSet(T,S,rnd,occupied,hAt);
   /* 樹木與建築 */
-  const pt=[],cnt=th.tree==='city'?260:th.tree==='cactus'?260:th.few?90:th.tree==='date'?230:620;for(let k=0;k<cnt*12&&pt.length<cnt;k++){const i=floor(rnd()*n),a=T.p[i],r=26+rnd()**1.7*330,q=rnd()*2*PI,x=a[0]+cos(q)*r,z=a[1]+sin(q)*r;let ok=1;const mind=th.tree==='city'?36:27;
+  const pt=[],cnt=th.tree==='city'?260:th.tree==='cactus'?260:th.few?90:th.tree==='date'?230:th.tree==='palm'?380:620;for(let k=0;k<cnt*12&&pt.length<cnt;k++){const i=floor(rnd()*n),a=T.p[i],r=26+rnd()**1.7*330,q=rnd()*2*PI,x=a[0]+cos(q)*r,z=a[1]+sin(q)*r;let ok=1;const mind=th.tree==='city'?36:27;
     for(let j=0;j<n&&ok;j+=2)if(hypot(T.p[j][0]-x,T.p[j][1]-z)<mind)ok=0;for(const o of occupied)if(hypot(o[0]-x,o[1]-z)<o[2]+(th.tree==='city'?8:0))ok=0;const y=hAt(x,z);if(!ok||th.sea&&y<-3.4)continue;pt.push([x,y,z,.75+rnd()*.7,rnd()*6,rnd()])}
-  const inst=(geo,mat,list,fn)=>{if(!list.length)return;const m=new THREE.InstancedMesh(geo,mat,list.length),o=new THREE.Object3D;list.forEach((p,i)=>{fn(o,p);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;m.frustumCulled=false;S.add(m);return m};
+  const inst=(geo,mat,list,fn)=>putAll(S,geo,mat,list,fn);
   const std=(o,p)=>{o.position.set(p[0],p[1]-.2,p[2]);o.scale.setScalar(p[3]);o.rotation.y=p[4]};
   const TG={pine:g=>g.add(new THREE.CylinderGeometry(.3,.4,2.5,6),'#5b412c',0,1.2).add(new THREE.ConeGeometry(2.6,4.4,8),'#2c6537',0,4).add(new THREE.ConeGeometry(2,3.8,8),'#357541',0,6.2).add(new THREE.ConeGeometry(1.3,3,8),'#40854b',0,8.3),
     snowpine:g=>g.add(new THREE.CylinderGeometry(.3,.4,2.5,6),'#4f3b2c',0,1.2).add(new THREE.ConeGeometry(2.6,4.4,8),'#2f5d55',0,4).add(new THREE.ConeGeometry(2.05,3.6,8),'#dfeaf0',0,6.3).add(new THREE.ConeGeometry(1.3,3,8),'#ffffff',0,8.3),
@@ -1019,7 +1019,7 @@ function buildScene(T){if(scene)scene.traverse(o=>{if(o.geometry&&!o.keep&&!o.pa
     palm:g=>{for(let i=0;i<6;i++)g.add(new THREE.CylinderGeometry(.22,.27,1.3,7),i%2?'#9a7850':'#86683f',i*i*.045,.6+i*1.2,0,0,0,-.05*i);for(let i=0;i<8;i++){const a=i*PI/4;for(let k=0;k<3;k++)g.box(k%2?'#3f9a4d':'#2f8644',1.35,.07,.75-k*.17,1.1+cos(a)*(.7+k*1.15),7.4+.2-k*k*.28,sin(a)*(.7+k*1.15),0,-a,.15-k*.38)}return g}};
   if(th.tree==='city'){const wt=textTex(128,256,(c,w,H)=>{c.fillStyle='#20233c';c.fillRect(0,0,w,H);for(let y=0;y<24;y++)for(let x=0;x<10;x++){c.fillStyle=rnd()<.45?['#ffd98a','#ffeec4','#8fd6ff','#ff9ec4'][floor(rnd()*4)]:'#2c3052';c.fillRect(x*12.6+3,y*10.6+3,8,6)}});
     const bm=new THREE.MeshLambertMaterial({map:wt,emissiveMap:wt,emissive:'#ffffff',emissiveIntensity:.8});const bg=new THREE.BoxGeometry(1,1,1);bg.translate(0,.5,0);inst(bg,bm,pt,(o,p)=>{o.position.set(p[0],p[1]-1,p[2]);o.rotation.y=0;o.scale.set(14+p[5]*14,14+p[3]**5*30,14+p[4]*2.4)})}
-  else if(th.tree==='date')datePalms(S,pt);
+  else if(th.tree==='date'||th.tree==='palm')datePalms(S,pt);
   else inst(TG[th.tree](new Geo).geo,matte,pt,std);
   {const L=[],K=round(T.len/RENDER_CONFIG.lamps.spacing);for(let k=0;k<K;k++){const i=floor(k*n/K),s=T.inPit(i,-210,125)?-T.side:k%2?1:-1,t=T.t[i],a=T.p[i],l=s*((s>0?T.wl:T.wr)[i]+.8),j=(i+1)%n;L.push({x:a[0]+t[1]*l,y:T.y[i]-.2,z:a[1]-t[0]*l,rx:a[0]+t[1]*s*h*.35,ry:T.y[i],rz:a[1]-t[0]*s*h*.35,heading:Math.atan2(t[0],t[1]),pitch:(T.y[j]-T.y[i])/T.ds})}PIPE.lamps.build(L)}
   /* 雲 */
@@ -1115,7 +1115,7 @@ function startRace(){audio();const mode=opt.mode;if(mode===1&&(!season||season.r
   const me=mkCar(opt.car,T,slot,true,.97,1,wet0?3:opt.tyre,myTune());cs.push(me);me.next=wet0?3:me.ty===1?2:1;{const q=cs.find(c=>c.box===8);if(q){q.box=me.box;me.box=8}}if(mode===2)me.ers=1;
   R={T,cars:cs,me,mode,laps:mode===2?1e9:LAPS[opt.laps],clock:mode===2?-2.2:-5.8-Math.random()*1.2,time:0,order:[...cs].sort((a,b)=>b.prog-a.prog),paused:false,fl:0,endAt:0,wet:wet0?1:0,goal:wet0?1:0,wx:mode===2?[]:forecast(wet0,T.len*LAPS[opt.laps]/52)};if(mode!==2)paintBoxes(T,cs);pitCam=deadCam=0;
   for(const c of cs){c.m=getCar(c.ci,c.human?PT.on:null);c.m.visible=true;setTyre(c.m,c.ty);c.m.rotation.order='YXZ';scene.add(c.m);c.px=c.x;c.pz=c.z;c.ph0=c.h;c.py=c.y}
-  mirT=0;startLook(T);state='race';$('menu').hidden=true;$('result').hidden=true;$('pause').hidden=true;resize();$('hud').hidden=false;$('touch').hidden=!isTouch;document.body.classList.toggle('touch',isTouch);$('board').hidden=$('pit').hidden=mode===2;$('msg').textContent='';if(wet0)say('正在下雨，已裝上雨胎',3);mapBase(T);camH=me.h;camSnap=1;slow=0;hudT=0;document.activeElement?.blur()},40)}
+  mirT=0;PIPE.resetQuality();startLook(T);state='race';$('menu').hidden=true;$('result').hidden=true;$('pause').hidden=true;resize();$('hud').hidden=false;$('touch').hidden=!isTouch;document.body.classList.toggle('touch',isTouch);$('board').hidden=$('pit').hidden=mode===2;$('msg').textContent='';if(wet0)say('正在下雨，已裝上雨胎',3);mapBase(T);camH=me.h;camSnap=1;slow=0;hudT=0;document.activeElement?.blur()},40)}
 function lapDone(c){const k=R.T.def.n,rec=!records[k]||c.lapT<records[k];if(rec){records[k]=c.lapT;save('rec',records)}if(c.lap<R.laps&&!c.pst)say(rec?`新紀錄 ${fmt(c.lapT)}`:`單圈 ${fmt(c.lapT)}`,2.2);if(c.lap===R.laps-1&&!c.pst)setTimeout(()=>say('最後一圈',1.8),rec?1500:900)}
 let msgT=0;const say=(t,s)=>{$('msg').textContent=t;msgT=s};
 function finish(){let g=0;while(R.cars.some(c=>!c.done)&&g++<60*150)tick(1/60);/* 其他車在背景跑完 */
@@ -1201,7 +1201,7 @@ function frame(t){requestAnimationFrame(frame);const raw=(t-lastT)/1000;lastT=t;
   try{pad=[...(navigator.getGamepads?.()||[])].find(Boolean)||null}catch{pad=null}
   if(state==='race'){if(!R.paused){acc+=dt;while(acc>=1/120){step(1/120);acc-=1/120}hud(dt);if(R.endAt&&!R.said){R.said=1;const p=R.order.indexOf(R.me)+1;say(p===1?'冠軍！':`第 ${p} 名`,4);beep(660,.5)}}
     drawRace(dt,R.paused?1:acc*120);
-    /* 幀率過低時自動降低畫質 */if(raw>.021&&!R.paused&&R.clock>0){if(++slow>90){PIPE.lowerQuality();slow=0}}else slow=max(0,slow-1);
+    /* 幀率過低時自動降低畫質 */if(raw>RENDER_CONFIG.renderer.slowFrame&&raw<.5&&!R.paused&&R.clock>0){if(++slow>90){PIPE.lowerQuality();slow=0}}else slow=max(0,slow-1);
     if(R.endAt&&R.time>R.endAt)finish()}
   else if(state==='menu')drawMenu(dt);sound()}
 $('boot').remove();resize();carUI();trackUI();modeUI();requestAnimationFrame(frame);
